@@ -1,21 +1,22 @@
 # Kharcha Tracker
 
-A simple, local-first expense tracker in Pakistani rupees (PKR). Track daily spending without connecting a bank account.
+[Open the live app](https://kharcha-tracker-usman.steelybough.chatgpt.site/)
 
-## Run it
+Track expenses and budgets in PKR. The live app requires **Sign in with ChatGPT** before an account can read or write expenses. Records are separated by account. Monthly CSV export, full JSON backup, import without overwriting existing entries, and restore of the previous saved version are available in the app.
 
-1. Download [index.html](index.html) from GitHub.
-2. Open the downloaded file in Chrome. No ZIP, npm, backend, or build required.
-3. Add an expense (e.g. Lunch, PKR 350, Food), then check the monthly total and category breakdown.
+## Use it
 
-## Features
+1. Open the live app and sign in with your ChatGPT account.
+2. Add an expense with an amount, category, and date.
+3. Use **Backup & restore** to download a private copy. Backups contain your expense records; keep them somewhere safe. Old browser-only entries can be imported explicitly from the original browser on the original site.
 
-- Add, edit, and delete expenses with a date and category
-- Switch months, filter by category, and check category totals
-- Set a monthly spending budget and see how much is left
-- Export the selected month as a CSV
+## Source and tests
 
-Entries and budgets are stored in the browser, not in this repository or on a server. They do not sync between devices. Browser settings may affect storage, especially when opening a local file; export your entries regularly if you need a copy. CSV export is for reference and spreadsheets, not re-import.
+- `app.html`: Tracker interface used by the Worker.
+- `worker.mjs`: Request handler for the interface and account data.
+- `drizzle/`: Ordered D1 migrations. Apply once, in order.
+- `index.html`: Static landing page that links to the real app; it does not accept entries.
 
-Built with HTML, CSS, and vanilla JavaScript.
+Run `node build.mjs` and then `node test-worker.mjs` with Node.js 24. The test uses a temporary local SQLite database and simulated accounts. It checks signed-out rejection, account separation, validation, preservation across migrations, and previous-version restore.
 
+The hosted application uses a Cloudflare Worker and D1 (`DB` binding) behind the ChatGPT Sites authentication gateway. The gateway provides the verified account identity. **Do not deploy the Worker directly to an endpoint where clients can supply that identity header.** GitHub Pages can serve the static landing page only; it cannot run this login or cloud storage. The repository contains source, not user data or credentials.
