@@ -4,6 +4,8 @@
 
 Track expenses and budgets in PKR. The live app requires **Sign in with ChatGPT** before an account can read or write expenses. Records are separated by account. Monthly CSV export, full JSON backup, import without overwriting existing entries, and restore of the previous saved version are available in the app.
 
+[See more projects in Usman's portfolio](https://usman-front-end-portfolio.steelybough.chatgpt.site/)
+
 ## Use it
 
 1. Open the live app and sign in with your ChatGPT account.
