@@ -79,7 +79,7 @@ details.note{background:var(--raised);border:1px solid var(--line);border-radius
 @media(max-width:400px){header{gap:8px}.brand{font-size:1rem}.brand-mark{width:24px;height:24px}header .caption{font-size:.75rem;max-width:108px;text-align:right}.summary .top{align-items:center;gap:8px}.summary input[type=month]{max-width:152px;padding:8px}.budget-panel .f{grid-template-columns:minmax(0,1fr) auto}.budget-panel .actions .btn{white-space:nowrap}.entry{grid-template-columns:minmax(0,1fr) minmax(92px,auto)}.entry .actions{grid-column:1/-1;justify-content:flex-end}.split{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style></head>
-<body><main><header><div class="brand"><svg class="brand-mark" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="20" height="22" rx="2"/><path d="M9 3v22M13 9h7M13 14h7M13 19h7" stroke-linecap="round"/></svg><div>Kharcha<span> Tracker</span></div></div><div class="caption">PKR • No bank connection</div></header><section class="account-panel" aria-label="Account"><div class="top"><p id="account" class="caption" role="status">Checking your ChatGPT account…</p><div class="actions"><a id="signIn" class="btn primary" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in with ChatGPT</a><a id="signOut" class="btn quiet" href="/signout-with-chatgpt?return_to=%2F" target="_top" hidden>Sign out</a><button type="button" class="btn" id="importLocal" hidden>Import old browser entries</button></div></div></section>
+<body><main><header><div class="brand"><svg class="brand-mark" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="20" height="22" rx="2"/><path d="M9 3v22M13 9h7M13 14h7M13 19h7" stroke-linecap="round"/></svg><div>Kharcha<span> Tracker</span></div></div><div class="caption">PKR • No bank connection</div></header><section class="account-panel" aria-label="Account"><div class="top"><p id="account" class="caption" role="status">Checking your ChatGPT account…</p><div class="actions"><a id="signIn" class="btn primary" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in with ChatGPT</a><a id="signOut" class="btn quiet" href="/signout-with-chatgpt?return_to=%2F" target="_top" hidden>Sign out</a><button type="button" class="btn" id="syncNow" hidden>Sync now</button><button type="button" class="btn" id="importLocal" hidden>Import old browser entries</button></div></div></section>
 <p id="signedOut" class="caption" hidden>Your expenses and budget appear after you sign in.</p><div id="tracker" hidden><section class="hero" aria-label="Monthly overview"><div class="summary"><div class="top"><h1 class="eyebrow">Total spent</h1><label><span class="sr-only">View month</span><input type="month" id="month" aria-label="View month"></label></div><div><p class="money" id="total">PKR 0</p><div class="summary-foot"><p class="caption" id="count">0 expenses</p><span class="ledger-period">Selected month</span></div></div></div><div class="panel budget-panel"><h2>Monthly budget</h2><form id="budgetForm" class="f"><label>Limit in PKR <input id="budget" type="number" min="0" max="100000000" step="0.01" inputmode="decimal" placeholder="Optional"></label><div class="actions"><button class="btn" type="submit">Save budget</button></div></form><p class="caption note">Leave blank or enter 0 to remove the selected month’s limit.</p><div class="budget-meta" id="budgetMeta" hidden><span>Budget used</span><strong id="budgetPercent"></strong></div><div class="track budget-meter" id="budgetTrack" role="progressbar" aria-label="Monthly budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span class="fill" id="budgetFill"></span></div><div class="budget-scale" aria-hidden="true"><span><span>0</span><span>80%</span></span><span>100%</span></div><p id="budgetText" class="caption note">No budget set for this month.</p><div id="budgetAlert" class="budget-alert" role="status" aria-live="polite" hidden></div><p class="caption note">In-app alerts at 80% and 100%. Expenses are never blocked.</p></div></section>
 <div class="grid"><div class="stack"><section class="panel"><h2 id="formTitle">Add expense</h2><form class="f" id="expense"><label>What was it for? <input id="title" required maxlength="70" autocomplete="off" placeholder="e.g. Lunch"></label><div class="split"><label>Amount (PKR) <input id="amount" type="number" min="0.01" max="100000000" step="0.01" inputmode="decimal" required placeholder="e.g. 350"></label><label>Date <input id="date" type="date" required min="2000-01-01" max="2099-12-31"></label></div><label>Category <select id="category"></select></label><div class="actions"><button type="submit" id="submit" class="btn primary">Add expense</button><button type="button" id="cancel" class="btn quiet" hidden>Cancel edit</button></div></form><p class="caption note" id="privacy">Expenses are saved to your account. Export a CSV to keep a separate copy.</p></section>
 <section class="panel"><h2>Where it went</h2><p class="empty" id="noBars">Add expenses to see your breakdown.</p><ul id="bars" class="bars" aria-label="Spending by category"></ul></section></div>
@@ -98,20 +98,65 @@ function makeCSV(rows){return ['Date,Description,Category,Amount (PKR)',...rows.
 // Hosted edition: never store or mirror server-side records in localStorage.
 const cloudArea=E('account'), importBox=E('importLocal');
 let model={expenses:[],budgets:{}}, editing=null, ready=false, busy=false, revision=0, previous=false, confirmed={expenses:[],budgets:{}};
+let accountKey=null, refreshing=false, epoch=0, editingBase=null, budgetDirty=false, budgetBase=0;
 let legacy=null;
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Array.isArray(saved.expenses)){legacy={expenses:saved.expenses.filter(validExpense),budgets:Object.fromEntries(Object.entries(saved.budgets||{}).filter(([k,v])=>validMonths.test(k)&&Number.isSafeInteger(v)&&v>0&&v<=MAX))};}}catch{}
 function validExpense(r){return r&&typeof r.id==='string'&&/^[a-z0-9.-]{1,100}$/i.test(r.id)&&typeof r.title==='string'&&r.title.trim().length>0&&r.title.length<=70&&dateForm.test(r.date)&&CATS.includes(r.cat)&&Number.isSafeInteger(r.cents)&&r.cents>0&&r.cents<=MAX}
-function updateLocks(){for(const q of document.querySelectorAll('#expense input,#expense select,#expense button,#budgetForm input,#budgetForm button,#list button,#month,#filter,#importLocal,#backupAll,#restoreFile'))q.disabled=!ready||busy; E('export').disabled=!ready||busy||!selected().length;E('undoLast').disabled=!ready||busy||!previous;}
-async function request(init){const r=await fetch('/api/tracker',{cache:'no-store',credentials:'same-origin',...init});if(!r.headers.get('content-type')?.includes('application/json'))return {code:r.redirected?401:r.status,value:null};return {code:r.status,value:await r.json()}}
-async function loadAccount(){ready=false;E('tracker').hidden=true;E('signedOut').hidden=true;updateLocks();try{const result=await request();if(result.code===401){model={expenses:[],budgets:{}};confirmed=structuredClone(model);revision=0;resetForm();syncBudget();render();E('signOut').hidden=true;importBox.hidden=true;cloudArea.textContent='Sign in to see your expenses.';E('signIn').hidden=false;E('signedOut').hidden=false;say('');return}if(result.code!==200||!result.value?.state)throw Error();model=result.value.state;confirmed=structuredClone(model);revision=result.value.revision;previous=result.value.hasPrevious===true;ready=true;E('tracker').hidden=false;cloudArea.textContent='Signed in with ChatGPT • Entries sync to your account';E('signIn').hidden=true;E('signOut').hidden=false;importBox.hidden=!legacy||(!legacy.expenses.some(r=>!model.expenses.some(x=>x.id===r.id))&&!Object.keys(legacy.budgets).some(k=>!(k in model.budgets)));resetForm();syncBudget();render();say('')}catch{cloudArea.textContent='Could not load account. Your records were not changed.';say('Refresh to retry.')}finally{updateLocks()}}
-function persist(){if(!ready||busy)return;busy=true;const candidate=structuredClone(model);updateLocks();
-(async()=>{try{const result=await request({method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,state:candidate})});if(result.code===409){await loadAccount();say('Another tab changed your tracker. Latest account data loaded. Please retry.');return}if(result.code===401){model=structuredClone(confirmed);await loadAccount();return}if(result.code!==200)throw Error();revision=result.value.revision;previous=result.value.hasPrevious===true;confirmed=structuredClone(candidate);if(!legacy||(!legacy.expenses.some(r=>!model.expenses.some(x=>x.id===r.id))&&!Object.keys(legacy.budgets).some(k=>!(k in model.budgets))))importBox.hidden=true;say('Saved to your account.')}catch{model=structuredClone(confirmed);resetForm();syncBudget();render();say('Changes were not confirmed. Refresh before trying again.')}finally{busy=false;updateLocks()}})()}
+function updateLocks(){for(const q of document.querySelectorAll('#expense input,#expense select,#expense button,#budgetForm input,#budgetForm button,#list button,#month,#filter,#importLocal,#backupAll,#restoreFile'))q.disabled=!ready||busy; E('export').disabled=!ready||busy||!selected().length;E('undoLast').disabled=!ready||busy||!previous;E('syncNow').disabled=busy||refreshing;}
+async function request(init){const r=await fetch('/api/tracker',{cache:'no-store',credentials:'same-origin',signal:globalThis.AbortSignal?.timeout?.(15000),...init});if(!r.headers.get('content-type')?.includes('application/json'))return {code:r.redirected?401:r.status,value:null};return {code:r.status,value:await r.json()}}
+const syncMessage='Signed in with ChatGPT • Auto-sync every 20s';
+function updateImport(){importBox.hidden=!legacy||(!legacy.expenses.some(r=>!model.expenses.some(x=>x.id===r.id))&&!Object.keys(legacy.budgets).some(k=>!(k in model.budgets)))}
+function signedOut(){
+ ready=false;accountKey=null;model={expenses:[],budgets:{}};confirmed=structuredClone(model);revision=0;previous=false;
+ E('tracker').hidden=true;resetForm();syncBudget();render();E('signOut').hidden=true;E('syncNow').hidden=true;importBox.hidden=true;
+ cloudArea.textContent='Sign in to see your expenses.';E('signIn').hidden=false;E('signedOut').hidden=false;say('');
+}
+function acceptAccount(value,reset=true){
+ model=value.state;confirmed=structuredClone(model);revision=value.revision;previous=value.hasPrevious===true;accountKey=value.accountKey;
+ ready=true;E('tracker').hidden=false;cloudArea.textContent=syncMessage;E('signIn').hidden=true;E('signedOut').hidden=true;E('signOut').hidden=false;E('syncNow').hidden=false;updateImport();
+ if(reset){resetForm();syncBudget()}else if(!budgetDirty)syncBudget();
+ render();
+}
+function validAccount(result){return result.code===200&&result.value?.state&&typeof result.value.accountKey==='string'&&Number.isSafeInteger(result.value.revision)}
+async function loadAccount(){
+ ++epoch;ready=false;E('tracker').hidden=true;E('signedOut').hidden=true;updateLocks();
+ try{const result=await request();if(result.code===401){signedOut();return}
+ if(!validAccount(result))throw Error();acceptAccount(result.value);say('');
+ }catch{accountKey=null;model={expenses:[],budgets:{}};confirmed=structuredClone(model);resetForm();syncBudget();render();E('syncNow').hidden=false;cloudArea.textContent='Could not load account. Your records were not changed.';say('Refresh to retry.')}finally{updateLocks()}
+}
+async function refreshAccount(force=false){
+ if(busy||refreshing||(!force&&(!ready||document.hidden)))return;
+ if(!ready){if(force)await loadAccount();return}
+ refreshing=true;const started=epoch;updateLocks();
+ try{const result=await request();
+ if(started!==epoch||busy)return;
+ if(result.code===401){signedOut();return}
+ if(!validAccount(result))throw Error();
+ const value=result.value;
+ if(value.accountKey!==accountKey){acceptAccount(value);say('Account changed. Old account data and drafts cleared.');return}
+ if(value.revision<revision)return;
+ if(value.revision!==revision){acceptAccount(value,false);
+ if(editing&&JSON.stringify(model.expenses.find(x=>x.id===editing))!==editingBase)say('This expense changed on another device. Cancel this edit and reopen it.');
+ else if(budgetDirty&&(model.budgets[month()]||0)!==budgetBase)say('This budget changed on another device. Confirm before replacing it.');
+ else say('Latest changes synced.');}
+ else cloudArea.textContent=syncMessage;
+ }catch{if(started===epoch&&!busy)cloudArea.textContent='Sync temporarily unavailable • Try Sync now';}
+ finally{refreshing=false;updateLocks()}
+}
+function persist(){
+ if(!ready||busy)return;busy=true;++epoch;const candidate=structuredClone(model);updateLocks();
+ (async()=>{try{const result=await request({method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountKey,revision,state:candidate})});
+ if(result.code===409){const changed=result.value?.error==='account_changed';await loadAccount();say(changed?'Account or app version changed. Refresh the page before saving.':'Another device changed your tracker. Latest data loaded. Please retry.');return}
+ if(result.code===401){await loadAccount();return}
+ if(result.code!==200)throw Error();revision=result.value.revision;previous=result.value.hasPrevious===true;confirmed=structuredClone(candidate);updateImport();cloudArea.textContent=syncMessage;say('Saved to your account.');
+ }catch{model=structuredClone(confirmed);resetForm();syncBudget();render();say('Changes were not confirmed. Refresh before trying again.')}finally{busy=false;updateLocks()}})()
+}
 importBox.onclick=()=>{if(!ready||busy||!legacy||!confirm('Copy the old expenses and budgets on this browser into this signed-in account? Existing entries will not be overwritten.'))return;const ids=new Set(model.expenses.map(x=>x.id));model={expenses:[...model.expenses,...legacy.expenses.filter(x=>{if(ids.has(x.id))return false;ids.add(x.id);return true;})],budgets:{...legacy.budgets,...model.budgets}};persist();syncBudget();render();say('Saving imported entries…');}
 function node(tag,value='',cls=''){const x=document.createElement(tag);x.textContent=value;if(cls)x.className=cls;return x}
 function opt(el,v,label=v){const o=node('option',label);o.value=v;el.append(o)}
 const month=()=>E('month').value||today().slice(0,7), selected=()=>model.expenses.filter(x=>x.date.startsWith(month()+'-')).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 function say(s){E('status').textContent=s}
-function resetForm(){editing=null;E('expense').reset();E('date').value=month()===today().slice(0,7)?today():month()+'-01';E('formTitle').textContent='Add expense';E('submit').textContent='Add expense';E('cancel').hidden=true}
+function resetForm(){editing=null;editingBase=null;E('expense').reset();E('date').value=month()===today().slice(0,7)?today():month()+'-01';E('formTitle').textContent='Add expense';E('submit').textContent='Add expense';E('cancel').hidden=true}
 function budgetStatus(spent,limit){
  if(!limit)return {level:'none',percent:0,detail:'No budget set for this month.',alert:''};
  const percent=Math.floor(spent/limit*100), remaining=limit-spent;
@@ -137,16 +182,18 @@ function renderBudget(spent,limit){
 function render(){const rows=selected(), t=totals(rows);E('total').textContent=money(t.sum);E('count').textContent=rows.length+(rows.length===1?' expense':' expenses');E('export').disabled=!rows.length;renderBudget(t.sum,model.budgets[month()]||0);
 const bars=E('bars');bars.replaceChildren();E('noBars').hidden=t.sum>0;for(const [cat,value] of Object.entries(t.map).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])){const li=node('li'), line=node('div');line.append(node('span',cat),node('strong',money(value)));const tr=node('div','','track'), bar=node('span','','fill');bar.style.width=value/t.sum*100+'%';tr.setAttribute('aria-hidden','true');tr.append(bar);li.append(line,tr);bars.append(li)}
 const shown=rows.filter(r=>!E('filter').value||E('filter').value===r.cat);E('empty').hidden=!!shown.length;E('empty').textContent=rows.length?'No expenses in this category.':'No expenses for this month yet.';const list=E('list');list.replaceChildren();for(const r of shown){const li=node('li','','entry'), box=node('div');box.append(node('p',r.title),node('p',r.cat+' • '+r.date,'caption'));const actions=node('div','','actions');for(const [label,fn,kind] of [['Edit',()=>startEdit(r),''],['Delete',()=>remove(r),'danger']]){const b=node('button',label,'btn quiet '+kind);b.type='button';b.setAttribute('aria-label',label+' '+r.title);b.onclick=fn;actions.append(b)}li.append(box,node('strong',money(r.cents)),actions);list.append(li)}updateLocks()}
-function startEdit(r){editing=r.id;E('title').value=r.title;E('amount').value=(r.cents/100).toFixed(2);E('date').value=r.date;E('category').value=r.cat;E('formTitle').textContent='Edit expense';E('submit').textContent='Save changes';E('cancel').hidden=false;E('title').focus()}
+function startEdit(r){editing=r.id;editingBase=JSON.stringify(r);E('title').value=r.title;E('amount').value=(r.cents/100).toFixed(2);E('date').value=r.date;E('category').value=r.cat;E('formTitle').textContent='Edit expense';E('submit').textContent='Save changes';E('cancel').hidden=false;E('title').focus()}
 function remove(r){if(!ready||busy||!confirm('Delete this expense?'))return;model.expenses=model.expenses.filter(x=>x.id!==r.id);if(editing===r.id)resetForm();persist();render();say('Saving deletion…')}
 CATS.forEach(c=>opt(E('category'),c));opt(E('filter'),'','All categories');CATS.forEach(c=>opt(E('filter'),c));
 E('month').value=today().slice(0,7);E('month').min='2000-01';E('month').max='2099-12';
-function syncBudget(){E('budget').value=model.budgets[month()]?model.budgets[month()]/100:''}
+function syncBudget(){budgetBase=model.budgets[month()]||0;budgetDirty=false;E('budget').value=budgetBase?budgetBase/100:''}
+E('budget').oninput=()=>{budgetDirty=true};
 E('month').onchange=()=>{if(!validMonths.test(E('month').value))E('month').value=today().slice(0,7);resetForm();syncBudget();render();say('')};
 E('filter').onchange=()=>{render();say('')};
 E('cancel').onclick=()=>{resetForm();say('Edit cancelled.')};
-E('budgetForm').onsubmit=e=>{e.preventDefault();if(!ready||busy)return;const value=amountToCents(E('budget').value);if(!Number.isSafeInteger(value)||value<0||value>MAX)return;if(value)model.budgets[month()]=value;else delete model.budgets[month()];persist();syncBudget();render();say('Saving budget…')};
+E('budgetForm').onsubmit=e=>{e.preventDefault();if(!ready||busy)return;const value=amountToCents(E('budget').value);if(!Number.isSafeInteger(value)||value<0||value>MAX)return;if(budgetDirty&&(model.budgets[month()]||0)!==budgetBase&&!confirm('The budget changed on another device. Replace the latest budget with your new amount?'))return;if(value)model.budgets[month()]=value;else delete model.budgets[month()];persist();syncBudget();render();say('Saving budget…')};
 E('expense').onsubmit=e=>{e.preventDefault();if(!ready||busy)return;const title=E('title').value.trim(), cents=amountToCents(E('amount').value), date=E('date').value, cat=E('category').value;if(!title||!dateForm.test(date)||!Number.isSafeInteger(cents)||cents<=0||cents>MAX||!CATS.includes(cat)){say('Enter a description, date and positive amount.');return}
+if(editing&&JSON.stringify(model.expenses.find(x=>x.id===editing))!==editingBase){say('This expense changed on another device. Cancel the edit and reopen it.');return}
 if(!editing&&model.expenses.length>=3000){say('This tracker supports up to 3,000 expenses. Export a copy before removing any.');return}const old=editing, record={id:old||(globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random()),title,cents,date,cat};
 if(old)model.expenses=model.expenses.map(x=>x.id===old?record:x);else model.expenses.push(record);
 E('month').value=date.slice(0,7);E('filter').value='';persist();resetForm();syncBudget();render();say('Saving expense…');E('title').focus()};
@@ -155,14 +202,20 @@ E('export').onclick=()=>{const rows=selected();if(!rows.length)return;const url=
 function downloadBackup(data,name){const link=node('a');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,0)],{type:'application/json'}));link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 E('backupAll').onclick=()=>{if(!ready||busy)return;downloadBackup({format:'kharcha-tracker-backup',version:1,exportedAt:new Date().toISOString(),state:confirmed},'kharcha-backup-'+today()+'.json');say('Full backup download started. Keep this file private.')};
 E('restoreFile').onclick=()=>{if(ready&&!busy){E('backupPicker').value='';E('backupPicker').click()}};
-E('backupPicker').onchange=async()=>{if(!ready||busy)return;const f=E('backupPicker').files[0];if(!f)return;if(f.size>1000000){say('This backup is too large.');return}
+E('backupPicker').onchange=async()=>{if(!ready||busy)return;const restoreAccount=accountKey;const f=E('backupPicker').files[0];if(!f)return;if(f.size>1000000){say('This backup is too large.');return}
 try{const doc=JSON.parse(await f.text()), s=doc?.state;if(doc.format!=='kharcha-tracker-backup'||doc.version!==1||!s||!Array.isArray(s.expenses)||s.expenses.length>3000||!s.expenses.every(validExpense)||!s.budgets||typeof s.budgets!=='object'||Array.isArray(s.budgets)||!Object.entries(s.budgets).every(([m,v])=>validMonths.test(m)&&Number.isSafeInteger(v)&&v>0&&v<=MAX))throw Error();
-if(!ready||busy)return;const ids=new Set(model.expenses.map(r=>r.id)), additions=s.expenses.filter(r=>{if(ids.has(r.id))return false;ids.add(r.id);return true});const addBudget=Object.keys(s.budgets).filter(m=>!(m in model.budgets)).length;
+if(!ready||busy||accountKey!==restoreAccount)return;const ids=new Set(model.expenses.map(r=>r.id)), additions=s.expenses.filter(r=>{if(ids.has(r.id))return false;ids.add(r.id);return true});const addBudget=Object.keys(s.budgets).filter(m=>!(m in model.budgets)).length;
 if(model.expenses.length+additions.length>3000){say('Restore would exceed 3,000 entries. Nothing was changed.');return}
 if(!additions.length&&!addBudget){say('Nothing new to restore. Existing entries were not changed.');return}
 if(!confirm('Add '+additions.length+' missing expense(s) and '+addBudget+' budget(s) to this account? Existing entries stay unchanged.'))return;
 model={expenses:[...model.expenses,...additions],budgets:{...s.budgets,...model.budgets}};persist();syncBudget();render();say('Saving restored entries…');
 }catch{say('This file is not a valid Kharcha Tracker backup. Nothing was changed.')}};
-E('undoLast').onclick=async()=>{if(!ready||busy||!previous||!confirm('Restore the previous saved version of this account? Your current version will be kept as the previous version.'))return;busy=true;updateLocks();try{const r=await request({method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,restorePrevious:true})});if(r.code===409){await loadAccount();say('The tracker changed in another tab or there is no previous version.');return}if(r.code===401){await loadAccount();return}if(r.code!==200)throw Error();await loadAccount();if(ready)say('Previous version restored.')}catch{say('Restore was not confirmed. Refresh before retrying.')}finally{busy=false;updateLocks()}};
+E('undoLast').onclick=async()=>{if(!ready||busy||!previous||!confirm('Restore the previous saved version of this account? Your current version will be kept as the previous version.'))return;busy=true;++epoch;updateLocks();try{const r=await request({method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountKey,revision,restorePrevious:true})});if(r.code===409){await loadAccount();say('The tracker changed in another tab or there is no previous version.');return}if(r.code===401){await loadAccount();return}if(r.code!==200)throw Error();await loadAccount();if(ready)say('Previous version restored.')}catch{say('Restore was not confirmed. Refresh before retrying.')}finally{busy=false;updateLocks()}};
+E('syncNow').onclick=()=>refreshAccount(true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAccount()});
+window.addEventListener('focus',()=>refreshAccount());
+window.addEventListener('online',()=>refreshAccount());
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshAccount()});
+setInterval(()=>refreshAccount(),20000);
 resetForm();syncBudget();render();loadAccount();
 </script></body></html>

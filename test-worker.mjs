@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+const keyFor=u=>createHash('sha256').update('kharcha-account:'+u).digest('hex');
 import worker from './dist/server/index.js';
 const sqlite=new DatabaseSync(':memory:');
 sqlite.exec(readFileSync('drizzle/0000_tracker_accounts.sql','utf8'));
@@ -8,8 +10,8 @@ sqlite.prepare('INSERT INTO tracker_accounts (owner_id,state_json,revision) VALU
 for(const file of ['0001_previous_state.sql','0002_previous_revision.sql'])sqlite.exec(readFileSync('drizzle/'+file,'utf8'));
 const env={DB:{prepare(q){return{bind(...b){return{async first(){return sqlite.prepare(q).get(...b)},async run(){return {meta:sqlite.prepare(q).run(...b)}}}}}}}};
 const origin='https://kharcha.example', route=origin+'/api/tracker';
-const make=(user,body,custom={})=>new Request(route,{method:body?'PUT':'GET',headers:{...(user?{'oai-authenticated-user-id':user}:{}),...(body?{'Content-Type':'application/json',Origin:origin}:{}),...custom},...(body?{body:JSON.stringify(body)}:{})});
-const call=async(user,body,head)=>{const r=await worker.fetch(make(user,body,head),env);assert.equal(r.headers.get('cache-control'),'private, no-store');return [r.status,await r.json()]};
+const make=(user,body,custom={})=>new Request(route,{method:body?'PUT':'GET',headers:{...(user?{'oai-authenticated-user-id':user}:{}),...(body?{'Content-Type':'application/json',Origin:origin}:{}),...custom},...(body?{body:JSON.stringify({accountKey:keyFor(user??'anonymous'),...body})}:{})});
+const call=async(user,body,head)=>{const r=await worker.fetch(make(user,body,head),env);assert.equal(r.headers.get('cache-control'),'private, no-store');const data=await r.json();if(r.status===200&&!body){assert.equal(data.accountKey,keyFor(user??'anonymous'));delete data.accountKey}return [r.status,data]};
 const tx=(title,cents)=>({id:'same-id',title,date:'2026-12-12',cat:'Food',cents});
 const state=(title,cents)=>({expenses:[tx(title,cents)],budgets:{'2026-12':100000}});
 assert.equal((await call(null))[0],401);
@@ -19,6 +21,9 @@ assert.deepEqual(await call('alice',{revision:0,state:state('Alice lunch',35025)
 assert.deepEqual(await call('bob'),[200,{state:{expenses:[],budgets:{}},revision:0,hasPrevious:false}]);
 assert.deepEqual(await call('bob',{revision:0,state:state('Bob lunch',30000)}),[200,{revision:1,hasPrevious:false}]);
 assert.equal((await call('alice'))[1].state.expenses[0].title,'Alice lunch');
+assert.deepEqual(await call('bob',{accountKey:keyFor('alice'),revision:1,state:state('Stale other account',999)}),[409,{error:'account_changed'}]);
+assert.deepEqual(await call('alice',{accountKey:null,revision:1,state:state('Older tab',999)}),[409,{error:'account_changed'}]);
+assert.deepEqual(await call('bob',{accountKey:keyFor('alice'),revision:1,restorePrevious:true}),[409,{error:'account_changed'}]);
 assert.equal((await call('bob'))[1].state.expenses[0].title,'Bob lunch');
 assert.equal((await call('alice',{revision:0,state:state('Old tab',900)}))[0],409);
 assert.deepEqual(await call('alice',{revision:1,state:state('Alice edit',40000)}),[200,{revision:2,hasPrevious:true}]);

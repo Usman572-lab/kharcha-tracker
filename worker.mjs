@@ -18,15 +18,22 @@ function safeState(x){
  return {expenses,budgets};
 }
 const blank=()=>({expenses:[],budgets:{}});
+// An account fingerprint binds a page's saved revision to its authenticated account.
+// It is NOT a credential; the gateway identity still controls every database operation.
+async function fingerprint(owner){
+ const data=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kharcha-account:'+owner));
+ return Array.from(new Uint8Array(data),x=>x.toString(16).padStart(2,'0')).join('');
+}
 async function api(req,env,url){
  // This header is set by the Sites authentication gateway. Never accept a user ID from JSON or query parameters.
  const owner=req.headers.get('oai-authenticated-user-id');
  if(!owner||owner.length>256)return json({error:'sign_in_required'},401);
  if(req.method!=='GET'&&req.method!=='PUT')return json({error:'method_not_allowed'},405);
  if(!env.DB)return json({error:'storage_unavailable'},503);
+ const accountKey=await fingerprint(owner);
  if(req.method==='GET'){
  const row=await env.DB.prepare('SELECT state_json, revision, previous_revision FROM tracker_accounts WHERE owner_id = ?').bind(owner).first();
- return json(row?{state:JSON.parse(row.state_json),revision:row.revision,hasPrevious:row.previous_revision!=null}:{state:blank(),revision:0,hasPrevious:false});
+ return json(row?{state:JSON.parse(row.state_json),revision:row.revision,hasPrevious:row.previous_revision!=null,accountKey}:{state:blank(),revision:0,hasPrevious:false,accountKey});
  }
  if(req.headers.get('Origin')!==url.origin)return json({error:'invalid_origin'},403);
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('Content-Type')||''))return json({error:'content_type'},415);
@@ -36,6 +43,8 @@ async function api(req,env,url){
  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1000000){await reader.cancel();return json({error:'too_large'},413);}chunks.push(value)}
  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength;}
  let message;try{message=JSON.parse(new TextDecoder().decode(bytes));}catch{return json({error:'invalid_request'},400);}
+ // Reject pages opened under a different account, even if revisions happen to match.
+ if(message?.accountKey!==accountKey)return json({error:'account_changed'},409);
  const revision=message?.revision;
  if(!Number.isSafeInteger(revision)||revision<0||revision>=Number.MAX_SAFE_INTEGER)return json({error:'invalid_state'},400);
  if(message.restorePrevious===true){

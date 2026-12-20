@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+const keyFor=u=>createHash('sha256').update('kharcha-account:'+u).digest('hex');
 import worker from './dist/server/index.js';
 
 const tmp=mkdtempSync(join(tmpdir(),'kharcha-synthetic-'));
@@ -12,10 +14,10 @@ const open=()=>new DatabaseSync(filename);
 function env(){return {DB:{prepare(sql){return {bind(...args){return {async first(){return db.prepare(sql).get(...args)},async run(){return {meta:db.prepare(sql).run(...args)}}}}}}}}}
 const origin='https://synthetic.test', route=origin+'/api/tracker';
 function make(user,method='GET',data,headers={}){
- return new Request(route,{method,headers:{...(user?{'oai-authenticated-user-id':user}:{}),...(data!==undefined?{'Content-Type':'application/json',Origin:origin}:{}),...headers},...(data!==undefined?{body:JSON.stringify(data)}:{})});
+ return new Request(route,{method,headers:{...(user?{'oai-authenticated-user-id':user}:{}),...(data!==undefined?{'Content-Type':'application/json',Origin:origin}:{}),...headers},...(data!==undefined?{body:JSON.stringify({accountKey:keyFor(user??'anonymous'),...data})}:{})});
 }
 async function call(user,method='GET',data,headers,environment=env()){
- const r=await worker.fetch(make(user,method,data,headers),environment); assert.equal(r.headers.get('cache-control'),'private, no-store'); return [r.status,await r.json()];
+ const r=await worker.fetch(make(user,method,data,headers),environment); assert.equal(r.headers.get('cache-control'),'private, no-store'); const payload=await r.json();if(r.status===200&&method==='GET'){assert.equal(payload.accountKey,keyFor(user??'anonymous'));delete payload.accountKey}return [r.status,payload];
 }
 const expense={id:'synthetic-1',title:'Test food',date:'2026-12-02',cat:'Food',cents:4321};
 const a={expenses:[expense],budgets:{'2026-12':80000}};
@@ -32,6 +34,7 @@ try{
  assert.deepEqual(await call('synthetic-A','PUT',{revision:0,state:a,owner_id:'synthetic-B'}),[200,{revision:1,hasPrevious:false}]);
  assert.deepEqual((await call('synthetic-B'))[1],{state:{expenses:[],budgets:{}},revision:0,hasPrevious:false});
  assert.equal((await call('synthetic-B','PUT',{revision:0,state:b}))[0],200);
+ assert.deepEqual(await call('synthetic-B','PUT',{accountKey:keyFor('synthetic-A'),revision:1,state:a}),[409,{error:'account_changed'}]);
  const next={expenses:[{...expense,cents:9000}],budgets:{'2026-12':100000}};
  assert.equal((await call('synthetic-A','PUT',{revision:1,state:next}))[0],200);
  assert.equal((await call('synthetic-A','PUT',{revision:1,state:a}))[0],409);
