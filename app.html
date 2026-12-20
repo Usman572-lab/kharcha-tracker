@@ -1,11 +1,86 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A private, browser-local expense tracker in Pakistani rupees."><title>Kharcha Tracker • PKR expense journal</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A private, account-synced expense tracker in Pakistani rupees."><title>Kharcha Tracker • PKR expense journal</title>
 <style>
-:root{color-scheme:dark;--bg:#12102a;--panel:#201d3c;--line:#484362;--ink:#f5f4ff;--mute:#c2bedd;--accent:#e5daff;--green:#aff0ce;--down:#ffbdc7}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#352359 0,var(--bg) 52%);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{width:min(1120px,100%);margin:auto;padding:24px 24px 44px}h1,h2,h3,p{margin:0}button,input,select{font:inherit}a.btn{text-decoration:none;display:inline-block}header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:26px}.brand{font-weight:850;letter-spacing:-.035em;font-size:1.12rem}.brand span{color:var(--green)}.caption{font-size:.86rem;color:var(--mute)}.hero{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;align-items:stretch;margin-bottom:18px}.summary,.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;min-width:0}.summary{background:linear-gradient(130deg,#392b5f,#271e48)}.eyebrow{color:var(--mute);font-size:.82rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.money{font-size:clamp(2rem,6vw,4rem);line-height:1.05;font-weight:850;letter-spacing:-.065em;overflow-wrap:anywhere;margin:6px 0 8px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.65fr);gap:18px;align-items:start}.stack{display:grid;gap:18px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f{display:grid;gap:11px;margin-top:12px}label{display:block;font-weight:650;font-size:.88rem}input,select{width:100%;min-height:42px;border:1px solid #5c5678;border-radius:10px;background:#17152e;color:var(--ink);padding:8px 10px}label>input,label>select{margin-top:4px}input[type=month]{width:auto;max-width:100%;margin:0}select{appearance:none;padding-right:32px;background:#17152e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23e5daff' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 9px center}.btn{border:1px solid #645d82;background:#302b4d;color:var(--ink);border-radius:10px;padding:9px 13px;min-height:41px;cursor:pointer;font-weight:750}.btn:hover:not(:disabled){filter:brightness(1.2)}.btn:disabled{opacity:.43;cursor:not-allowed}.primary{background:var(--accent);color:#22183f;border-color:transparent}.quiet{background:transparent}.danger{color:var(--down)}:focus-visible{outline:3px solid var(--green);outline-offset:2px}.panel h2{font-size:1.25rem;letter-spacing:-.03em}.note{margin-top:9px}.bars{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:9px}.bars li>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:.91rem}.track{height:7px;border-radius:100px;background:#4b4067;overflow:hidden;margin-top:4px}.fill{height:100%;display:block;background:#c5b2ff;border-radius:100px}.bar-over{background:var(--down)}.list{list-style:none;padding:0;margin:12px 0 0}.entry{border-top:1px solid var(--line);padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 11px;align-items:start}.entry p{overflow-wrap:anywhere}.entry strong{overflow-wrap:anywhere;text-align:right}.entry .actions{grid-column:2}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions .btn{min-height:36px;font-size:.84rem;padding:5px 8px}.empty{margin:14px 0;color:var(--mute)}.filter{margin-top:10px}.alert{color:var(--down)}.status{margin-top:8px;min-height:1.3em}.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}[hidden]{display:none!important}
-@media(max-width:740px){main{padding:16px 14px 32px}.grid,.hero{grid-template-columns:1fr;gap:11px}.stack{gap:11px}.panel,.summary{padding:16px}.hero{margin-bottom:11px}header{margin-bottom:15px}}@media(max-width:365px){.split{grid-template-columns:1fr}.entry{grid-template-columns:minmax(0,1fr) auto}.entry .actions{grid-column:1/-1}}
+/* Unslop design methodology by Damir Sokolovsky (@heydamir), CC BY 4.0.
+   Direction: a household PKR ledger. */
+:root{color-scheme:light;--bg:#f6f3ec;--panel:#fffdf8;--line:#d8d5cb;--ink:#222722;--secondary:#465047;--mute:#626961;--accent:#35654b;--green:#28593f;--amber:#80500b;--down:#a22f35;--raised:#f2eee5;--control:#d0cbc0;--shadow:0 1px 2px rgba(35,35,28,.05);--ease:cubic-bezier(.22,1,.36,1);font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1280px,100%);margin:auto;padding:24px 32px 48px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:500;line-height:1.25}
+button,input,select{font:inherit}a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding-bottom:16px;min-height:64px;margin-bottom:16px}
+.brand{font-size:1.25rem;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}.brand span{color:var(--accent)}.brand-mark{width:28px;height:28px;color:var(--accent);flex:none}
+.caption{font-size:.875rem;line-height:1.45;color:var(--mute)}
+.account-panel{padding:12px 0;margin-bottom:20px;min-height:48px;border-bottom:1px solid var(--line)}
+.account-panel .top{align-items:center}
+.account-panel .caption{color:var(--secondary)}
+#signedOut{font-size:1rem;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:32px;color:var(--secondary);max-width:576px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:stretch;margin-bottom:20px}
+.summary,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;min-width:0;box-shadow:var(--shadow)}
+.summary{display:flex;flex-direction:column;justify-content:space-between;min-height:256px;padding:28px}
+.eyebrow{color:var(--secondary);font-size:1rem;font-weight:500}
+.money{font-size:clamp(2.3rem,4vw,4.25rem);line-height:1.12;font-weight:500;letter-spacing:-.035em;overflow-wrap:anywhere;margin:24px 0 8px}
+.summary-foot{border-top:1px solid var(--line);padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ledger-period{font-size:.875rem;color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.5fr);gap:16px;align-items:start}
+.stack{display:grid;gap:16px}.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f{display:grid;gap:16px;margin-top:16px}
+label{display:block;font-weight:500;font-size:.875rem;color:var(--secondary);min-width:0}
+input,select{width:100%;min-height:44px;border:1px solid var(--control);border-radius:8px;background:var(--panel);color:var(--ink);padding:8px 12px;min-width:0}
+input::placeholder{color:var(--mute);opacity:1}
+label>input,label>select{margin-top:4px}
+input[type=month]{width:auto;max-width:100%;margin:0;background:var(--raised);font-size:.875rem}
+input[type=date]{min-width:0}
+select{appearance:none;padding-right:32px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23465047' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+.btn{border:1px solid var(--control);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;font-weight:500;transition:background 160ms var(--ease),border-color 160ms var(--ease),color 160ms var(--ease)}
+.btn:not(:disabled):hover{background:var(--raised);border-color:var(--secondary)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.primary:not(:disabled):hover{background:#284c39;border-color:#284c39}
+.quiet{background:transparent;border-color:transparent}
+.danger{color:var(--down)}
+:focus-visible{outline:3px solid #35654b;outline-offset:2px}
+.panel h2{font-size:1.25rem;font-weight:500}.note{margin-top:12px}
+.budget-panel .f{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin-top:12px}
+.budget-panel .actions{align-self:end}.budget-panel .actions .btn{min-height:44px}
+.budget-panel #budgetText{margin-top:8px;font-size:.875rem;color:var(--secondary)}
+.bars{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.bars li>div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:.875rem;align-items:start}
+.bars li strong{font-weight:500;text-align:right;overflow-wrap:anywhere}
+.track{height:8px;border-radius:4px;background:#e7e4da;overflow:hidden;margin-top:4px}
+.fill{height:100%;display:block;background:#72897a;border-radius:4px}
+.bars li:first-child .fill{background:var(--accent)}
+.bar-over{background:var(--down)!important}.bar-warn{background:#a86518!important}
+.budget-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:16px 0 4px;font-size:.875rem;color:var(--secondary)}
+.budget-meta strong{font-size:1.5rem;font-weight:500;color:var(--ink);line-height:1}
+.budget-meter{position:relative;height:20px;border:1px solid #c9d1c6;border-radius:4px;margin-top:8px;background:#e2e8de}
+.budget-meter .fill{background:var(--accent);border-radius:2px}
+.budget-meter:after{content:"";position:absolute;left:80%;top:0;bottom:0;width:2px;background:#253d2c;opacity:.88}
+.budget-scale{display:grid;grid-template-columns:80% 20%;color:var(--mute);font-size:.75rem;margin-top:4px;line-height:1.3}
+.budget-scale span:first-child{display:flex;justify-content:space-between;gap:4px}
+.budget-scale span:last-child{text-align:right}
+#budgetTrack[hidden]+.budget-scale{display:none}
+.budget-alert{border-left:3px solid #438057;border-radius:4px;padding:8px 12px;margin-top:12px;font-size:.875rem;font-weight:500;color:var(--green);background:#edf3eb}
+.budget-alert[data-level="near"]{color:#734707;border-color:#a86518;background:#f8edda}
+.budget-alert[data-level="reached"],.budget-alert[data-level="over"]{color:var(--down);border-color:var(--down);background:#f9eaea}
+.list{list-style:none;padding:0;margin:12px 0 0;border-bottom:1px solid var(--line)}
+.entry{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,auto);gap:4px 16px;align-items:start}
+.entry p{overflow-wrap:anywhere}.entry strong{font-weight:500;overflow-wrap:anywhere;text-align:right;color:var(--ink)}
+.entry .actions{grid-column:2;justify-content:flex-end}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions .btn{min-height:36px;font-size:.875rem;padding:4px 8px}
+#expense .actions .btn{min-height:44px;padding:8px 16px}.entry .actions .btn{border-color:transparent}
+.empty{margin:16px 0;color:var(--mute)}
+details.note{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:12px}details summary{font-weight:500;cursor:pointer;color:var(--secondary)}
+.filter{margin-top:16px}.alert{color:var(--down)}.status{margin-top:12px;min-height:24px}
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}[hidden]{display:none!important}
+@media(max-width:820px){main{padding:16px 16px 32px}.grid,.hero{grid-template-columns:1fr;gap:16px}.stack{gap:16px}.panel,.summary{padding:16px}.summary{min-height:192px}.hero{margin-bottom:16px}.account-panel{margin-bottom:16px}.money{margin:16px 0 8px}.summary-foot{padding-top:12px}}
+@media(max-width:400px){header{gap:8px}.brand{font-size:1rem}.brand-mark{width:24px;height:24px}header .caption{font-size:.75rem;max-width:108px;text-align:right}.summary .top{align-items:center;gap:8px}.summary input[type=month]{max-width:152px;padding:8px}.budget-panel .f{grid-template-columns:minmax(0,1fr) auto}.budget-panel .actions .btn{white-space:nowrap}.entry{grid-template-columns:minmax(0,1fr) minmax(92px,auto)}.entry .actions{grid-column:1/-1;justify-content:flex-end}.split{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style></head>
-<body><main><header><div class="brand">Kharcha<span> Tracker</span></div><div class="caption">PKR • No bank connection</div></header><section class="panel" style="margin-bottom:18px"><div class="top"><p id="account" class="caption" role="status">Checking your ChatGPT account…</p><div class="actions"><a id="signIn" class="btn primary" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in with ChatGPT</a><a id="signOut" class="btn quiet" href="/signout-with-chatgpt?return_to=%2F" target="_top" hidden>Sign out</a><button type="button" class="btn" id="importLocal" hidden>Import old browser entries</button></div></div></section>
-<p id="signedOut" class="caption" hidden>Your expenses and budget appear after you sign in.</p><div id="tracker" hidden><section class="hero" aria-label="Monthly overview"><div class="summary"><div class="top"><h1 class="eyebrow">Total spent</h1><label><span class="sr-only">View month</span><input type="month" id="month" aria-label="View month"></label></div><p class="money" id="total">PKR 0</p><p class="caption" id="count">0 expenses</p></div><div class="panel"><h2>Monthly budget</h2><form id="budgetForm" class="f"><label>Limit in PKR <input id="budget" type="number" min="0" max="100000000" step="0.01" inputmode="decimal" placeholder="Optional"></label><div class="actions"><button class="btn" type="submit">Save budget</button></div></form><div class="track" id="budgetTrack" hidden><span class="fill" id="budgetFill"></span></div><p id="budgetText" class="caption note">No budget set for this month.</p></div></section>
+<body><main><header><div class="brand"><svg class="brand-mark" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="20" height="22" rx="2"/><path d="M9 3v22M13 9h7M13 14h7M13 19h7" stroke-linecap="round"/></svg><div>Kharcha<span> Tracker</span></div></div><div class="caption">PKR • No bank connection</div></header><section class="account-panel" aria-label="Account"><div class="top"><p id="account" class="caption" role="status">Checking your ChatGPT account…</p><div class="actions"><a id="signIn" class="btn primary" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in with ChatGPT</a><a id="signOut" class="btn quiet" href="/signout-with-chatgpt?return_to=%2F" target="_top" hidden>Sign out</a><button type="button" class="btn" id="importLocal" hidden>Import old browser entries</button></div></div></section>
+<p id="signedOut" class="caption" hidden>Your expenses and budget appear after you sign in.</p><div id="tracker" hidden><section class="hero" aria-label="Monthly overview"><div class="summary"><div class="top"><h1 class="eyebrow">Total spent</h1><label><span class="sr-only">View month</span><input type="month" id="month" aria-label="View month"></label></div><div><p class="money" id="total">PKR 0</p><div class="summary-foot"><p class="caption" id="count">0 expenses</p><span class="ledger-period">Selected month</span></div></div></div><div class="panel budget-panel"><h2>Monthly budget</h2><form id="budgetForm" class="f"><label>Limit in PKR <input id="budget" type="number" min="0" max="100000000" step="0.01" inputmode="decimal" placeholder="Optional"></label><div class="actions"><button class="btn" type="submit">Save budget</button></div></form><p class="caption note">Leave blank or enter 0 to remove the selected month’s limit.</p><div class="budget-meta" id="budgetMeta" hidden><span>Budget used</span><strong id="budgetPercent"></strong></div><div class="track budget-meter" id="budgetTrack" role="progressbar" aria-label="Monthly budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span class="fill" id="budgetFill"></span></div><div class="budget-scale" aria-hidden="true"><span><span>0</span><span>80%</span></span><span>100%</span></div><p id="budgetText" class="caption note">No budget set for this month.</p><div id="budgetAlert" class="budget-alert" role="status" aria-live="polite" hidden></div><p class="caption note">In-app alerts at 80% and 100%. Expenses are never blocked.</p></div></section>
 <div class="grid"><div class="stack"><section class="panel"><h2 id="formTitle">Add expense</h2><form class="f" id="expense"><label>What was it for? <input id="title" required maxlength="70" autocomplete="off" placeholder="e.g. Lunch"></label><div class="split"><label>Amount (PKR) <input id="amount" type="number" min="0.01" max="100000000" step="0.01" inputmode="decimal" required placeholder="e.g. 350"></label><label>Date <input id="date" type="date" required min="2000-01-01" max="2099-12-31"></label></div><label>Category <select id="category"></select></label><div class="actions"><button type="submit" id="submit" class="btn primary">Add expense</button><button type="button" id="cancel" class="btn quiet" hidden>Cancel edit</button></div></form><p class="caption note" id="privacy">Expenses are saved to your account. Export a CSV to keep a separate copy.</p></section>
 <section class="panel"><h2>Where it went</h2><p class="empty" id="noBars">Add expenses to see your breakdown.</p><ul id="bars" class="bars" aria-label="Spending by category"></ul></section></div>
 <section class="panel"><div class="top"><h2>Transactions</h2><button type="button" class="btn" id="export">Export month CSV</button></div><details class="note"><summary>Backup &amp; restore</summary><p class="caption note">Download all months and budgets as a private JSON file. Restoring a file adds missing entries without replacing current ones.</p><div class="actions note"><button type="button" class="btn" id="backupAll">Download backup</button><button type="button" class="btn" id="restoreFile">Restore from file</button><button type="button" class="btn" id="undoLast" disabled>Restore previous version</button><input type="file" id="backupPicker" accept="application/json,.json" aria-label="Select a Kharcha Tracker backup file" hidden></div></details><label class="filter">Filter by category <select id="filter"></select></label><p class="empty" id="empty"></p><ul class="list" id="list"></ul><p class="caption status" id="status" role="status"></p></section></div></div></main>
@@ -37,7 +112,29 @@ function opt(el,v,label=v){const o=node('option',label);o.value=v;el.append(o)}
 const month=()=>E('month').value||today().slice(0,7), selected=()=>model.expenses.filter(x=>x.date.startsWith(month()+'-')).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 function say(s){E('status').textContent=s}
 function resetForm(){editing=null;E('expense').reset();E('date').value=month()===today().slice(0,7)?today():month()+'-01';E('formTitle').textContent='Add expense';E('submit').textContent='Add expense';E('cancel').hidden=true}
-function render(){const rows=selected(), t=totals(rows);E('total').textContent=money(t.sum);E('count').textContent=rows.length+(rows.length===1?' expense':' expenses');E('export').disabled=!rows.length;const budget=model.budgets[month()]||0;E('budgetTrack').hidden=!budget;E('budgetFill').style.width=budget?Math.min(100,t.sum/budget*100)+'%':'0%';E('budgetFill').classList.toggle('bar-over',!!budget&&t.sum>budget);E('budgetText').textContent=budget?(t.sum<=budget?money(budget-t.sum)+' left of '+money(budget):money(t.sum-budget)+' over '+money(budget)):'No budget set for this month.';
+function budgetStatus(spent,limit){
+ if(!limit)return {level:'none',percent:0,detail:'No budget set for this month.',alert:''};
+ const percent=Math.floor(spent/limit*100), remaining=limit-spent;
+ const detail=remaining>=0?money(remaining)+' left of '+money(limit):money(-remaining)+' over '+money(limit);
+ if(spent>limit)return {level:'over',percent,detail,alert:'Over budget by '+money(-remaining)+'. Review this month’s spending.'};
+ if(spent===limit)return {level:'reached',percent:100,detail,alert:'Budget limit reached. Any further expense will exceed your limit.'};
+ if(spent*5>=limit*4)return {level:'near',percent,detail,alert:'You’ve used '+percent+'% of your budget. '+money(remaining)+' remaining.'};
+ return {level:'normal',percent,detail,alert:'You’re within your monthly budget.'};
+}
+function renderBudget(spent,limit){
+ const status=budgetStatus(spent,limit), track=E('budgetTrack'), fill=E('budgetFill'), alert=E('budgetAlert');
+ E('budgetMeta').hidden=track.hidden=alert.hidden=!limit;
+ E('budgetPercent').textContent=status.percent+'%';
+ track.setAttribute('aria-valuenow',String(Math.min(100,status.percent)));
+ track.setAttribute('aria-valuetext',status.percent+'% used. '+status.detail);
+ fill.style.width=Math.min(100,status.percent)+'%';
+ fill.classList.toggle('bar-warn',status.level==='near');
+ fill.classList.toggle('bar-over',status.level==='reached'||status.level==='over');
+ E('budgetText').textContent=status.detail;
+ alert.dataset.level=status.level;
+ if(alert.textContent!==status.alert)alert.textContent=status.alert;
+}
+function render(){const rows=selected(), t=totals(rows);E('total').textContent=money(t.sum);E('count').textContent=rows.length+(rows.length===1?' expense':' expenses');E('export').disabled=!rows.length;renderBudget(t.sum,model.budgets[month()]||0);
 const bars=E('bars');bars.replaceChildren();E('noBars').hidden=t.sum>0;for(const [cat,value] of Object.entries(t.map).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])){const li=node('li'), line=node('div');line.append(node('span',cat),node('strong',money(value)));const tr=node('div','','track'), bar=node('span','','fill');bar.style.width=value/t.sum*100+'%';tr.setAttribute('aria-hidden','true');tr.append(bar);li.append(line,tr);bars.append(li)}
 const shown=rows.filter(r=>!E('filter').value||E('filter').value===r.cat);E('empty').hidden=!!shown.length;E('empty').textContent=rows.length?'No expenses in this category.':'No expenses for this month yet.';const list=E('list');list.replaceChildren();for(const r of shown){const li=node('li','','entry'), box=node('div');box.append(node('p',r.title),node('p',r.cat+' • '+r.date,'caption'));const actions=node('div','','actions');for(const [label,fn,kind] of [['Edit',()=>startEdit(r),''],['Delete',()=>remove(r),'danger']]){const b=node('button',label,'btn quiet '+kind);b.type='button';b.setAttribute('aria-label',label+' '+r.title);b.onclick=fn;actions.append(b)}li.append(box,node('strong',money(r.cents)),actions);list.append(li)}updateLocks()}
 function startEdit(r){editing=r.id;E('title').value=r.title;E('amount').value=(r.cents/100).toFixed(2);E('date').value=r.date;E('category').value=r.cat;E('formTitle').textContent='Edit expense';E('submit').textContent='Save changes';E('cancel').hidden=false;E('title').focus()}
