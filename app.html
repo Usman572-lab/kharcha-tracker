@@ -78,6 +78,24 @@ details.note{background:var(--raised);border:1px solid var(--line);border-radius
 @media(max-width:820px){main{padding:16px 16px 32px}.grid,.hero{grid-template-columns:1fr;gap:16px}.stack{gap:16px}.panel,.summary{padding:16px}.summary{min-height:192px}.hero{margin-bottom:16px}.account-panel{margin-bottom:16px}.money{margin:16px 0 8px}.summary-foot{padding-top:12px}}
 @media(max-width:400px){header{gap:8px}.brand{font-size:1rem}.brand-mark{width:24px;height:24px}header .caption{font-size:.75rem;max-width:108px;text-align:right}.summary .top{align-items:center;gap:8px}.summary input[type=month]{max-width:152px;padding:8px}.budget-panel .f{grid-template-columns:minmax(0,1fr) auto}.budget-panel .actions .btn{white-space:nowrap}.entry{grid-template-columns:minmax(0,1fr) minmax(92px,auto)}.entry .actions{grid-column:1/-1;justify-content:flex-end}.split{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+
+/* Ledger refinement: stronger ink hierarchy, clear ruled summary and touch-safe controls. */
+:root{--bg:#f0ede4;--panel:#fffdf8;--line:#d5d0c5;--ink:#222d27;--secondary:#46534a;--mute:#58645b;--control:#83867c;--accent:#28583e;--raised:#eeece3}
+header{border-bottom:2px solid var(--ink)}
+.brand{letter-spacing:-.025em;font-weight:700}
+.summary{background:#e6ede2;border-color:#c5d1c1;border-radius:8px;border-left:4px solid var(--accent);box-shadow:none}
+.summary .money{font-weight:650;letter-spacing:-.045em;color:#214b33}
+.summary .summary-foot{border-color:#bfcbbd}
+.panel{border-radius:8px;box-shadow:none}
+.panel h2{font-weight:650;letter-spacing:-.02em}
+.entry{font-size:.9375rem}
+.entry strong{font-weight:650}
+.actions .btn{min-height:44px;padding:8px 12px}
+.entry .actions .btn{padding-inline:12px}
+.entry .caption{font-size:.875rem}
+details.note{border-radius:6px}
+:focus-visible{outline-color:#28583e}
+@media(max-width:400px){.entry .actions{justify-content:flex-start}.account-panel .actions{width:100%}}
 </style></head>
 <body><main><header><div class="brand"><svg class="brand-mark" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="20" height="22" rx="2"/><path d="M9 3v22M13 9h7M13 14h7M13 19h7" stroke-linecap="round"/></svg><div>Kharcha<span> Tracker</span></div></div><div class="caption">PKR • No bank connection</div></header><section class="account-panel" aria-label="Account"><div class="top"><p id="account" class="caption" role="status">Checking your ChatGPT account…</p><div class="actions"><a id="signIn" class="btn primary" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in with ChatGPT</a><a id="signOut" class="btn quiet" href="/signout-with-chatgpt?return_to=%2F" target="_top" hidden>Sign out</a><button type="button" class="btn" id="syncNow" hidden>Sync now</button><button type="button" class="btn" id="importLocal" hidden>Import old browser entries</button></div></div></section>
 <p id="signedOut" class="caption" hidden>Your expenses and budget appear after you sign in.</p><div id="tracker" hidden><section class="hero" aria-label="Monthly overview"><div class="summary"><div class="top"><h1 class="eyebrow">Total spent</h1><label><span class="sr-only">View month</span><input type="month" id="month" aria-label="View month"></label></div><div><p class="money" id="total">PKR 0</p><div class="summary-foot"><p class="caption" id="count">0 expenses</p><span class="ledger-period">Selected month</span></div></div></div><div class="panel budget-panel"><h2>Monthly budget</h2><form id="budgetForm" class="f"><label>Limit in PKR <input id="budget" type="number" min="0" max="100000000" step="0.01" inputmode="decimal" placeholder="Optional"></label><div class="actions"><button class="btn" type="submit">Save budget</button></div></form><p class="caption note">Leave blank or enter 0 to remove the selected month’s limit.</p><div class="budget-meta" id="budgetMeta" hidden><span>Budget used</span><strong id="budgetPercent"></strong></div><div class="track budget-meter" id="budgetTrack" role="progressbar" aria-label="Monthly budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span class="fill" id="budgetFill"></span></div><div class="budget-scale" aria-hidden="true"><span><span>0</span><span>80%</span></span><span>100%</span></div><p id="budgetText" class="caption note">No budget set for this month.</p><div id="budgetAlert" class="budget-alert" role="status" aria-live="polite" hidden></div><p class="caption note">In-app alerts at 80% and 100%. Expenses are never blocked.</p></div></section>
